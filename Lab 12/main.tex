@@ -1,0 +1,843 @@
+\documentclass[12pt,a4paper]{article}
+
+% ============================================================
+% PACKAGES
+% ============================================================
+\usepackage[left=1in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{makecell}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+
+% Allow tcolorboxes to break across pages
+\tcbuselibrary{breakable}
+\tcbset{breakable}
+
+% ============================================================
+% COLORS
+% ============================================================
+\definecolor{headerblue}{RGB}{213,220,228}
+\definecolor{sectionblue}{RGB}{31,78,121}
+\definecolor{lightgray}{RGB}{245,245,245}
+\definecolor{codegreen}{RGB}{0,120,0}
+\definecolor{codeblue}{RGB}{0,0,160}
+
+% ============================================================
+% COLUMN TYPES
+% ============================================================
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% ============================================================
+% PAGE SETTINGS
+% ============================================================
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{SE: Machine Learning Lab}
+\lhead{Lab 12}
+\rfoot{\thepage}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue
+}
+
+\titleformat{\section}
+{\large\bfseries\color{sectionblue}}
+{}{0em}{}
+
+\titleformat{\subsection}
+{\normalsize\bfseries\color{sectionblue}}
+{}{0em}{}
+
+% ============================================================
+% LISTING STYLE
+% ============================================================
+\lstset{
+    backgroundcolor=\color{lightgray},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegreen},
+    stringstyle=\color{red},
+    showstringspaces=false,
+    tabsize=4
+}
+
+% ============================================================
+% SCREENSHOT COMMAND
+% ============================================================
+\newcommand{\screenshotfigure}[3]{
+\begin{figure}[H]
+\centering
+\includegraphics[max width=0.92\textwidth,max height=0.68\textheight,keepaspectratio]{#1}
+\caption{#2}
+\label{#3}
+\end{figure}
+}
+
+\begin{document}
+
+% ============================================================
+% HEADER
+% ============================================================
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|}
+\hline
+\rowcolor{headerblue} \textbf{\large Department of Computer and Software Engineering} \\
+\hline
+\textbf{\large SE: Machine Learning} \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|L|L|}
+\hline
+\textbf{Course Instructor:} & \textbf{Date:} \\
+\hline
+\textbf{Day:} & \textbf{Semester:} \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+\begin{center}
+{\Large\bfseries Lab 12: Model Deployment using Flask \& Package Management}
+\end{center}
+
+\vspace{6pt}
+
+\renewcommand{\arraystretch}{1.8}
+\begin{tabularx}{\textwidth}{|Y|c|c|c|c|}
+\hline
+\textbf{Lab Title} & \textbf{CLO} & \textbf{BT} & \textbf{PLO} & \textbf{Weightage} \\
+\hline
+\makecell{{\small Model Deployment using Flask} \\ {\small REST APIs, Docker \& uv}} & & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{6pt}
+
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|Y|Y|Y|Y|}
+\hline
+\textbf{Name} & \textbf{Roll Number} & \textbf{Report /10} & \textbf{Viva /5} & \textbf{Total /15} \\
+\hline
+Saram Khan & BSSE23060 & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+\begin{flushright}
+Checked on: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+\vspace{6pt}
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+\end{flushright}
+
+\newpage
+
+% ============================================================
+% INTRODUCTION
+% ============================================================
+
+\section*{Introduction}
+
+In this lab, I continued the deployment work from Lab 11. In the previous lab, I trained a machine learning model, saved it using \texttt{joblib}, and served it through a FastAPI application. In Lab 12, the focus was to convert that deployment into a Flask-based web application, containerize it using Docker, push the Docker image to AWS Elastic Container Registry, attempt deployment using Elastic Beanstalk, and explore modern Python dependency management using \texttt{uv}.
+
+This lab gave a practical understanding of how a trained machine learning model can move from a local Python script to a working web interface and then toward cloud deployment. It also showed how dependency and Python-version conflicts can occur in machine learning projects, especially when packages depend on specific Python versions or prebuilt binary wheels.
+
+% ============================================================
+% OBJECTIVES
+% ============================================================
+
+\section*{Objectives}
+
+The main objectives of this lab were:
+
+\begin{itemize}
+\item Convert the previous FastAPI deployment into a Flask application.
+\item Create a web interface for entering model input features.
+\item Load and use the serialized \texttt{model.joblib} file from Lab 11.
+\item Build a prediction route that returns machine learning predictions.
+\item Containerize the Flask application using Docker.
+\item Push the Docker image to AWS Elastic Container Registry.
+\item Deploy or attempt deployment through AWS Elastic Beanstalk.
+\item Use \texttt{uv} for modern package and Python-version management.
+\item Understand how \texttt{uv} helps avoid dependency conflicts across Python versions.
+\end{itemize}
+
+% ============================================================
+% TECHNOLOGIES USED
+% ============================================================
+
+\section*{Tools and Technologies Used}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{|L|L|}
+\hline
+\rowcolor{headerblue}
+\textbf{Tool / Technology} & \textbf{Purpose} \\
+\hline
+Python & Main programming language used for the machine learning web app \\
+\hline
+Flask & Used to create the web application and prediction route \\
+\hline
+HTML / CSS & Used to create the browser-based input form \\
+\hline
+joblib & Used to load the serialized model from Lab 11 \\
+\hline
+Docker & Used to containerize the Flask application \\
+\hline
+AWS ECR & Used to store the Docker image in the cloud \\
+\hline
+Elastic Beanstalk & Used for cloud deployment of the Docker-based application \\
+\hline
+uv & Used for modern dependency management and Python version handling \\
+\hline
+PowerShell & Used to run local, Docker, AWS, and uv commands \\
+\hline
+\end{tabularx}
+\end{center}
+
+% ============================================================
+% PART A
+% ============================================================
+
+\section*{Part A: Understanding the Existing FastAPI API}
+
+In Lab 11, the trained machine learning model was loaded from the serialized file \texttt{model.joblib}. The model was restored using \texttt{joblib.load()}, which allowed the API to make predictions without retraining the model every time.
+
+The FastAPI version received input through a POST request to the \texttt{/predict} route. The expected JSON body was:
+
+\begin{lstlisting}
+{
+    "features": [age, income, hour, leak_feature]
+}
+\end{lstlisting}
+
+The input features were converted into a numerical format and passed to the trained model using \texttt{model.predict()}. The result was returned as a JSON response:
+
+\begin{lstlisting}
+{
+    "prediction": 0
+}
+\end{lstlisting}
+
+or:
+
+\begin{lstlisting}
+{
+    "prediction": 1
+}
+\end{lstlisting}
+
+This analysis helped me understand what needed to be recreated in Flask: model loading, input handling, prediction generation, and output display.
+
+% ============================================================
+% PART B
+% ============================================================
+
+\section*{Part B: Flask Application Setup}
+
+For this lab, I created a new Flask application in \texttt{app.py}. The Flask application contains two main routes:
+
+\begin{itemize}
+\item \texttt{/} - displays the web form to the user.
+\item \texttt{/predict} - receives input values, passes them to the model, and displays the prediction.
+\end{itemize}
+
+The application starts with the following setup:
+
+\begin{lstlisting}[language=Python]
+from flask import Flask, request, jsonify, render_template
+import joblib
+import numpy as np
+import pandas as pd
+from pathlib import Path
+
+app = Flask(__name__)
+
+MODEL_FILE = "model.joblib"
+FEATURE_NAMES = ["age", "income", "hour", "leak_feature"]
+\end{lstlisting}
+
+The use of \texttt{FEATURE\_NAMES} was important because the model was trained on named columns. Passing a DataFrame with the same column names keeps the prediction input consistent with the training data.
+
+% ============================================================
+% PART C
+% ============================================================
+
+\section*{Part C: Model Integration}
+
+The trained model from Lab 11 was saved as:
+
+\begin{center}
+\texttt{model.joblib}
+\end{center}
+
+In Lab 12, I reused this file instead of training a new model. This is an important deployment concept because a deployed application should normally load a trained model, not train it again for every request.
+
+The model was loaded using:
+
+\begin{lstlisting}[language=Python]
+def load_model():
+    model_path = Path(MODEL_FILE)
+
+    try:
+        model = joblib.load(model_path)
+        return model
+    except FileNotFoundError:
+        print("Error: model.joblib file was not found.")
+        return None
+    except Exception as e:
+        print(f"Error loading model: {e}")
+        return None
+
+model = load_model()
+\end{lstlisting}
+
+If the model file is missing, the application does not crash immediately. Instead, it returns a helpful error message when prediction is requested.
+
+The input features are prepared using:
+
+\begin{lstlisting}[language=Python]
+def prepare_features(age, income, hour, leak_feature):
+    features = np.array([
+        float(age),
+        float(income),
+        float(hour),
+        float(leak_feature)
+    ]).reshape(1, -1)
+
+    input_data = pd.DataFrame(features, columns=FEATURE_NAMES)
+    return input_data
+\end{lstlisting}
+
+This converts the form input into numeric values and reshapes them into the format expected by the model.
+
+% ============================================================
+% PART D
+% ============================================================
+
+\section*{Part D: Web Interface}
+
+I created a simple HTML form inside the \texttt{templates/index.html} file. The form takes four input values:
+
+\begin{itemize}
+\item Age
+\item Income
+\item Hour
+\item Leak feature
+\end{itemize}
+
+The form sends values to the \texttt{/predict} route using the POST method. After prediction, the result is displayed on the same page. This made the model easier to use because the user does not need to send raw JSON manually.
+
+The home route renders the form:
+
+\begin{lstlisting}[language=Python]
+@app.route("/", methods=["GET"])
+def home():
+    return render_template("index.html", prediction=None, error=None)
+\end{lstlisting}
+
+The prediction route supports both HTML form input and JSON input:
+
+\begin{lstlisting}[language=Python]
+@app.route("/predict", methods=["POST"])
+def predict():
+    if model is None:
+        error_message = "Model not loaded. Please make sure model.joblib exists."
+
+        if request.is_json:
+            return jsonify({"error": error_message}), 503
+
+        return render_template("index.html", prediction=None, error=error_message)
+
+    try:
+        if request.is_json:
+            data = request.get_json()
+
+            if "features" not in data:
+                return jsonify({"error": "Missing 'features' key."}), 422
+
+            features = data["features"]
+
+            if len(features) != 4:
+                return jsonify({
+                    "error": "Exactly 4 features are required."
+                }), 422
+
+            input_data = pd.DataFrame([features], columns=FEATURE_NAMES)
+            prediction = model.predict(input_data)
+
+            return jsonify({"prediction": int(prediction[0])})
+
+        age = request.form.get("age")
+        income = request.form.get("income")
+        hour = request.form.get("hour")
+        leak_feature = request.form.get("leak_feature")
+
+        input_data = prepare_features(age, income, hour, leak_feature)
+        prediction = model.predict(input_data)
+
+        return render_template(
+            "index.html",
+            prediction=int(prediction[0]),
+            error=None
+        )
+
+    except ValueError:
+        return render_template(
+            "index.html",
+            prediction=None,
+            error="Invalid input. Please enter numeric values only."
+        )
+\end{lstlisting}
+
+% ============================================================
+% PART E
+% ============================================================
+
+\section*{Part E: Local Testing and Screenshots}
+
+The Flask application was run locally using:
+
+\begin{lstlisting}
+python app.py
+\end{lstlisting}
+
+After starting the server, I opened the browser at:
+
+\begin{lstlisting}
+http://127.0.0.1:5000/
+\end{lstlisting}
+
+I entered sample values in the form and generated a prediction. The screenshots below show the local Flask testing process.
+
+\screenshotfigure{1.png}{Flask application folder and initial local setup.}{fig:ss1}
+
+\screenshotfigure{2.png}{Flask server running locally on port 5000.}{fig:ss2}
+
+\screenshotfigure{3.png}{Browser-based input form created using Flask and HTML.}{fig:ss3}
+
+\screenshotfigure{4.png}{Prediction output displayed on the Flask web page.}{fig:ss4}
+
+% ============================================================
+% PART F
+% ============================================================
+
+\section*{Part F: Containerization using Docker}
+
+After confirming that the Flask app worked locally, I containerized it using Docker. Docker packages the code, model file, dependencies, and runtime environment together so that the application can run consistently on different systems.
+
+The Dockerfile used in this lab was:
+
+\begin{lstlisting}
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 5000
+
+CMD ["python", "app.py"]
+\end{lstlisting}
+
+This Dockerfile performs the following steps:
+
+\begin{itemize}
+\item Uses a lightweight Python 3.12 image.
+\item Sets the working directory to \texttt{/app}.
+\item Copies and installs the required dependencies.
+\item Copies the application files into the container.
+\item Exposes port 5000.
+\item Starts the Flask app using \texttt{python app.py}.
+\end{itemize}
+
+The Docker image was built using:
+
+\begin{lstlisting}
+docker build -t lab12-flask-ml .
+\end{lstlisting}
+
+The container was run using:
+
+\begin{lstlisting}
+docker run -p 5000:5000 lab12-flask-ml
+\end{lstlisting}
+
+\screenshotfigure{5.png}{Docker image build process for the Flask machine learning app.}{fig:ss5}
+
+\screenshotfigure{6.png}{Docker container running the Flask application.}{fig:ss6}
+
+\screenshotfigure{7.png}{Flask app accessed from the browser while running inside Docker.}{fig:ss7}
+
+% ============================================================
+% PART G
+% ============================================================
+
+\section*{Part G: AWS ECR}
+
+After building the Docker image locally, I pushed it to AWS Elastic Container Registry. ECR is a managed AWS service used to store Docker images. This is useful because cloud deployment services can pull images from ECR instead of relying on images stored only on a local machine.
+
+The ECR repository was created using:
+
+\begin{lstlisting}
+aws ecr create-repository --repository-name lab12-flask-ml --region us-east-1
+\end{lstlisting}
+
+After creating the repository, Docker was authenticated with ECR using:
+
+\begin{lstlisting}
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 542129265604.dkr.ecr.us-east-1.amazonaws.com
+\end{lstlisting}
+
+Then the image was tagged and pushed:
+
+\begin{lstlisting}
+docker tag lab12-flask-ml:latest 542129265604.dkr.ecr.us-east-1.amazonaws.com/lab12-flask-ml:latest
+
+docker push 542129265604.dkr.ecr.us-east-1.amazonaws.com/lab12-flask-ml:latest
+\end{lstlisting}
+
+During this stage, I also faced some practical issues such as AWS CLI token configuration and Docker image URI formatting. These errors were useful because they showed how sensitive cloud deployment commands are to correct repository names, regions, and authentication.
+
+\screenshotfigure{8.png}{AWS CLI and ECR setup process.}{fig:ss8}
+
+\screenshotfigure{9.png}{Docker authentication with AWS ECR.}{fig:ss9}
+
+\screenshotfigure{10.png}{Docker image tagging and push process.}{fig:ss10}
+
+\screenshotfigure{11.png}{ECR repository showing the uploaded Docker image.}{fig:ss11}
+
+% ============================================================
+% PART H
+% ============================================================
+
+\section*{Part H: Deployment using Elastic Beanstalk}
+
+After pushing the Docker image to ECR, I prepared the Elastic Beanstalk deployment configuration using \texttt{Dockerrun.aws.json}. This file tells Elastic Beanstalk which Docker image to pull and which container port to expose.
+
+The \texttt{Dockerrun.aws.json} file used was:
+
+\begin{lstlisting}
+{
+  "AWSEBDockerrunVersion": "1",
+  "Image": {
+    "Name": "542129265604.dkr.ecr.us-east-1.amazonaws.com/lab12-flask-ml:latest",
+    "Update": "true"
+  },
+  "Ports": [
+    {
+      "ContainerPort": 5000
+    }
+  ]
+}
+\end{lstlisting}
+
+Elastic Beanstalk was initialized using the EB CLI. During this process, the Docker platform was selected. The environment was then created using existing AWS Academy roles because the lab account did not allow creation of new IAM roles.
+
+The attempted EB command was:
+
+\begin{lstlisting}
+eb create lab12-flask-ml-env-2 --service-role LabRole --instance_profile LabInstanceProfile --single
+\end{lstlisting}
+
+A key learning from this section was that AWS Academy and Vocareum environments often restrict IAM permissions. Therefore, when Elastic Beanstalk attempted to create or use roles, I had to check existing roles and instance profiles such as \texttt{LabRole} and \texttt{LabInstanceProfile}.
+
+\screenshotfigure{12.png}{Elastic Beanstalk configuration and deployment process.}{fig:ss12}
+
+\screenshotfigure{13.png}{Elastic Beanstalk related setup, troubleshooting, or deployment output.}{fig:ss13}
+
+\screenshotfigure{14.png}{Elastic Beanstalk application output or deployment verification.}{fig:ss14}
+
+% ============================================================
+% PART I
+% ============================================================
+
+\section*{Part I: Modern Package Management with uv}
+
+The second major part of the lab focused on modern package management using \texttt{uv}. This was useful because machine learning packages often depend on specific Python versions. Some packages may not support very new versions of Python immediately, while others may require a minimum Python version.
+
+\subsection*{Plain pip installation experience}
+
+Before using \texttt{uv}, I tested dependency installation using plain \texttt{pip}. This helped show how manual dependency installation can become fragile when package versions, Python versions, and binary wheels do not match.
+
+The plain pip workflow was:
+
+\begin{lstlisting}
+python -m venv pip_test_env
+pip_test_env\Scripts\Activate.ps1
+pip install mediapipe
+deactivate
+Remove-Item -Recurse -Force pip_test_env
+\end{lstlisting}
+
+This demonstrated that manual dependency management can be confusing, especially when different packages have different Python-version requirements.
+
+\screenshotfigure{15.png}{Plain pip dependency installation experience.}{fig:ss15}
+
+\subsection*{Installing and verifying uv}
+
+The \texttt{uv} tool was then installed and verified using:
+
+\begin{lstlisting}
+uv --version
+\end{lstlisting}
+
+\screenshotfigure{16.png}{Installing or verifying uv on the system.}{fig:ss16}
+
+\subsection*{Creating a multi-version uv project}
+
+A new project named \texttt{multiversion\_app} was created:
+
+\begin{lstlisting}
+uv init multiversion_app
+cd multiversion_app
+\end{lstlisting}
+
+The \texttt{requires-python} field in \texttt{pyproject.toml} was changed to:
+
+\begin{lstlisting}
+requires-python = ">3.9, <=3.13"
+\end{lstlisting}
+
+This means the project promises compatibility with Python versions greater than 3.9 and up to 3.13.
+
+\subsection*{Dependency conflict}
+
+The following command was then tested:
+
+\begin{lstlisting}
+uv add "pytensor>=2.20.0"
+\end{lstlisting}
+
+This failed because the project promised support for Python versions above 3.9, but \texttt{pytensor} requires Python 3.10 or newer. If \texttt{uv} allowed the dependency without any condition, the project would no longer truly support Python 3.9. Therefore, \texttt{uv} refused to create an inconsistent universal lockfile.
+
+\screenshotfigure{17.png}{uv dependency conflict while adding pytensor without an environment marker.}{fig:ss17}
+
+\subsection*{Resolving conflict using environment markers}
+
+The conflict was solved using a Python-version marker:
+
+\begin{lstlisting}
+uv add "pytensor>=2.20.0; python_version >= '3.10'"
+\end{lstlisting}
+
+This tells \texttt{uv} to install \texttt{pytensor} only when the active Python version is 3.10 or newer.
+
+\screenshotfigure{18.png}{Resolving the pytensor dependency using a Python-version environment marker.}{fig:ss18}
+
+\subsection*{Testing with Python 3.9}
+
+The project was then tested with Python 3.9.5:
+
+\begin{lstlisting}
+Set-Content .python-version "3.9.5"
+uv sync
+uv run python --version
+uv run pip list
+\end{lstlisting}
+
+In this environment, \texttt{pytensor} was not installed because the marker only allows it for Python 3.10 or newer. The environment still synced successfully, which shows that \texttt{uv} handled the conditional dependency correctly.
+
+\screenshotfigure{19.png}{Python 3.9 environment synced successfully without pytensor.}{fig:ss19}
+
+\subsection*{Testing with Python 3.12}
+
+The project was then switched to Python 3.12:
+
+\begin{lstlisting}
+Set-Content .python-version "3.12.0"
+uv sync
+uv run python --version
+uv run pip list
+\end{lstlisting}
+
+In this case, \texttt{pytensor} was installed because Python 3.12 satisfies the condition \texttt{python\_version >= '3.10'}.
+
+\screenshotfigure{20.png}{Python 3.12 environment showing pytensor installed successfully.}{fig:ss20}
+
+% ============================================================
+% UV ADDITIONAL TASKS
+% ============================================================
+
+\section*{Additional uv Tasks}
+
+\subsection*{Running MediaPipe with uv}
+
+A separate uv project was created to test MediaPipe with a stable Python version:
+
+\begin{lstlisting}
+uv init my-vision-project
+cd my-vision-project
+uv python install 3.12
+uv python pin 3.12
+uv add mediapipe
+uv run python -c "import mediapipe; print('mediapipe successfully run')"
+\end{lstlisting}
+
+This showed that \texttt{uv} can automatically manage the Python version and dependencies required for a project.
+
+\screenshotfigure{21.png}{MediaPipe running successfully in a uv-managed project.}{fig:ss21}
+
+\subsection*{Running standalone tools with uv}
+
+The lab also demonstrated that \texttt{uv} can run standalone tools without manually installing them into the project environment.
+
+The command used was:
+
+\begin{lstlisting}
+uv tool run pycowsay "uv makes environment management easy!"
+\end{lstlisting}
+
+\screenshotfigure{22.png}{Running pycowsay directly using uv tool run.}{fig:ss22}
+
+\subsection*{Development dependencies}
+
+A development-only dependency was added using:
+
+\begin{lstlisting}
+uv add --dev pytest
+\end{lstlisting}
+
+Development dependencies are useful for testing but are not always needed in deployment.
+
+\screenshotfigure{23.png}{Adding pytest as a development dependency using uv.}{fig:ss23}
+
+The environment was then synced without development dependencies:
+
+\begin{lstlisting}
+uv sync --no-dev
+\end{lstlisting}
+
+This keeps the runtime environment smaller and more suitable for deployment.
+
+\screenshotfigure{24.png}{Syncing the project without development dependencies.}{fig:ss24}
+
+\subsection*{Migrating requirements.txt into uv}
+
+Finally, a traditional \texttt{requirements.txt} file was migrated into modern uv files using:
+
+\begin{lstlisting}
+uv add -r requirements.txt
+uv lock --upgrade
+\end{lstlisting}
+
+This generated or updated:
+
+\begin{itemize}
+\item \texttt{pyproject.toml}
+\item \texttt{uv.lock}
+\end{itemize}
+
+This is useful because \texttt{pyproject.toml} clearly declares project dependencies, while \texttt{uv.lock} stores exact resolved versions for reproducible environments.
+
+\screenshotfigure{25.png}{Migrating requirements.txt into uv and generating modern dependency files.}{fig:ss25}
+
+% ============================================================
+% TROUBLESHOOTING
+% ============================================================
+
+\section*{Troubleshooting and Practical Issues Faced}
+
+This lab involved several practical issues that commonly happen in real deployment work.
+
+\subsection*{Python command issue}
+
+At one point, the \texttt{python} command was not recognized in PowerShell. This was handled by using the Windows Python launcher \texttt{py} or by activating the correct virtual environment.
+
+\subsection*{Docker daemon issue}
+
+Docker was installed, but the Docker Desktop engine was not initially running. The error was fixed by opening Docker Desktop and waiting for the Docker engine to start before running Docker build commands.
+
+\subsection*{Dockerfile missing issue}
+
+A Docker build error occurred because Docker could not find the \texttt{Dockerfile}. This was fixed by creating a correctly named file called exactly \texttt{Dockerfile}, without any \texttt{.txt} extension.
+
+\subsection*{AWS credentials issue}
+
+AWS CLI initially showed token-related errors. Since AWS Academy uses temporary credentials, the access key, secret key, and session token had to be copied correctly from the lab environment.
+
+\subsection*{Elastic Beanstalk IAM role issue}
+
+Elastic Beanstalk attempted to create default IAM roles, but the AWS Academy role did not have permission to create IAM roles. This was handled by checking the existing roles and instance profiles and using \texttt{LabRole} and \texttt{LabInstanceProfile}.
+
+\subsection*{uv Python version issue}
+
+The system Python version was 3.14, but the uv project required Python versions up to 3.13. This was fixed by pinning the project to Python 3.12 using:
+
+\begin{lstlisting}
+uv python install 3.12
+uv python pin 3.12
+\end{lstlisting}
+
+These issues were useful because they reflected real-world problems that happen when deploying machine learning systems across different environments.
+
+% ============================================================
+% REFLECTION
+% ============================================================
+
+\section*{Reflection Questions}
+
+\subsection*{1. What is the role of Docker in deployment?}
+
+Docker packages the application, dependencies, model file, and runtime environment into a container. This makes deployment more reliable because the application runs the same way on different machines. In this lab, Docker allowed the Flask machine learning app to run inside a container instead of relying only on the local Python setup.
+
+\subsection*{2. Why use ECR instead of storing images locally?}
+
+A Docker image stored locally can only be used on the developer's machine. AWS ECR stores Docker images in the cloud, making them accessible to AWS deployment services such as Elastic Beanstalk. This is important because cloud services need a central image repository from which they can pull the application image.
+
+\subsection*{3. What are the advantages of Elastic Beanstalk?}
+
+Elastic Beanstalk simplifies deployment by handling much of the infrastructure setup. Instead of manually creating servers and configuring deployment settings, a developer can upload an application or provide a Docker image, and Elastic Beanstalk manages the environment. It can also provide a public URL, handle application versions, and simplify deployment management.
+
+\subsection*{4. How does uv prevent dependency hell?}
+
+\texttt{uv} helps prevent dependency hell by managing Python versions, isolated environments, dependency resolution, and lockfiles. It can also use environment markers to install packages only for compatible Python versions. This is useful in machine learning projects because different packages often support different Python versions.
+
+% ============================================================
+% CONCLUSION
+% ============================================================
+
+\section*{Conclusion}
+
+In this lab, I converted the machine learning API from FastAPI to Flask and created a browser-based web interface for predictions. I loaded the previously trained \texttt{model.joblib} file, accepted user input through a form, converted the input into the correct numerical format, and displayed the prediction result on the webpage.
+
+After local testing, I containerized the Flask application using Docker and pushed the image to AWS Elastic Container Registry. I also worked with Elastic Beanstalk deployment and learned how cloud deployment can depend on permissions, service roles, and deployment configuration files such as \texttt{Dockerrun.aws.json}.
+
+The final part of the lab introduced \texttt{uv}, which showed how modern Python dependency management can solve issues caused by incompatible Python versions and package requirements. Overall, this lab gave me a practical understanding of how machine learning models can be deployed, containerized, and managed in real-world environments.
+
+\end{document}
