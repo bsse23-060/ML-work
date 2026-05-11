@@ -1,0 +1,335 @@
+\documentclass[12pt,a4paper]{article}
+
+% ============================================================
+% PACKAGES
+% ============================================================
+\usepackage[left=1in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{makecell}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{tcolorbox}
+
+\definecolor{headerblue}{RGB}{213,220,228}
+
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{SE: Machine Learning Lab}
+\lhead{Lab 4}
+\rfoot{\thepage}
+
+\begin{document}
+
+% ============================================================
+% TABLE 1: DEPARTMENT HEADER
+% ============================================================
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|}
+\hline
+\rowcolor{headerblue} \textbf{\large Department of Computer and Software Engineering} \\
+\hline
+\textbf{\large SE: Machine Learning} \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+% ============================================================
+% TABLE 2: INSTRUCTOR INFO
+% ============================================================
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|L|L|}
+\hline
+\textbf{Course Instructor:} Dr. Ahmed Raza & \textbf{Date:} 05-March-2026 \\
+\hline
+\textbf{Day:} Thursday & \textbf{Semester:} 6th \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+% ============================================================
+% TITLE
+% ============================================================
+\begin{center}
+{\Large\bfseries Lab 4: Hard vs Soft Margin using C, Hinge Loss and Kernels}
+\end{center}
+
+\vspace{6pt}
+
+% ============================================================
+% TABLE 3: LAB METADATA
+% ============================================================
+\renewcommand{\arraystretch}{1.8}
+\begin{tabularx}{\textwidth}{|Y|c|c|c|c|}
+\hline
+\textbf{Lab Title} & \textbf{CLO} & \textbf{BT} & \textbf{PLO} & \textbf{Weightage} \\
+\hline
+\makecell{{\small Soft Margin Behaviour} \\ {\small using C and Hinge Loss}} & & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{6pt}
+
+% ============================================================
+% TABLE 4: STUDENT INFO
+% ============================================================
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|Y|Y|Y|Y|}
+\hline
+\textbf{Name} & \textbf{Roll Number} & \textbf{Report /10} & \textbf{Viva /5} & \textbf{Total /15} \\
+\hline
+ & & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+\begin{flushright}
+Checked on: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+\vspace{6pt}
+
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+\end{flushright}
+
+\newpage
+
+% ============================================================
+% LAB CONTENT
+% ============================================================
+
+\section{Learning Outcomes}
+
+After completing this lab, the student will be able to:
+
+\begin{itemize}
+    \item Understand the role of parameter $C$ in SVM.
+    \item Relate large $C$ to hard-margin behaviour.
+    \item Analyze robustness of soft-margin SVM under noise.
+    \item Compute hinge loss as violation measure.
+    \item Observe kernel-based nonlinear separation.
+\end{itemize}
+
+\section{Datasets}
+
+Students will work with three deterministic datasets:
+
+\begin{itemize}
+\item D1: Clean Separable
+\item D2: Overlapping
+\item D3: Noisy (2 misclassified points)
+\end{itemize}
+
+\section{Part A: Effect of C (4 Marks)}
+
+\begin{tcolorbox}
+Using D1 and D2, train SVM with:
+
+\begin{itemize}
+\item C = 0.01
+\item C = 1
+\item C = 1000
+\end{itemize}
+
+Plot decision boundary and margins.
+\vspace{6cm}
+\end{tcolorbox}
+
+\textbf{Observation}
+
+\begin{tcolorbox}
+Comment on how boundary changes with C.
+
+Does large C behave like hard-margin?
+\vspace{4cm}
+\end{tcolorbox}
+
+\section{Part B: Noise Sensitivity (3 Marks)}
+
+\begin{tcolorbox}
+Using D3:
+
+Train with:
+\begin{itemize}
+\item Very large C
+\item Small C
+\end{itemize}
+
+Compare boundaries.
+\vspace{6cm}
+\end{tcolorbox}
+
+\section*{Part C: Understanding Hinge Loss and its Connection with C (4 Marks)}
+
+So far, you have used \texttt{SVC} as a black-box model and observed how the parameter $C$ affects the decision boundary.
+
+Now we dig slightly deeper.
+
+Recall that SVM does NOT minimize classification error directly.
+
+Instead, it minimizes:
+\begin{equation}
+    \frac{1}{2} ||w||^2 + C \sum_{i=1}^{n} L_i
+\end{equation}
+
+Where hinge loss for a sample is:
+\begin{equation}
+    L_i = \max(0, 1 - y_i(w^T x_i + b))
+\end{equation}
+
+
+This tells us:
+
+\begin{itemize}
+\item $||w||^2$ → controls margin width (simplicity of model)
+\item Hinge loss → penalizes margin violations
+\item $C$ → controls how much we care about hinge loss
+\end{itemize}
+
+\begin{tcolorbox}
+\begin{itemize}
+    \item Implement Hinge Loss. 
+    \begin{itemize}
+        \item Write a function that computes hinge loss for a dataset.
+        \item Train SVM multiple times with (C = [0.01, 0.1, 1, 10, 100]) using sklearn and extract $W$ and $b$ using \begin{verbatim} decision_values = model.decision_function(X) \end{verbatim}
+        \item Compute total hinge loss for all 
+        \item Plot decision boundary
+        \item Count number of support vectors
+        \item Create a table with columns C, Total HingeLoss and no. of support vectors
+    \end{itemize}
+    \item Observe Effect of C: Analysis Questions
+    \begin{enumerate}
+        \item What happens to hinge loss when $C$ increases?
+        \item Why does hinge loss decrease with larger $C$?
+        \item How does this relate to hard-margin behaviour?
+        \item When $C$ is small, what happens to margin violations?
+    \end{enumerate}
+\end{itemize} 
+\end{tcolorbox}
+
+
+\section{Part D: Kernel Trick (4 Marks)}
+
+\begin{tcolorbox}
+Generate concentric circle dataset.
+
+Train using:
+
+\begin{itemize}
+\item Linear kernel
+\item Polynomial kernel
+\item RBF kernel
+\end{itemize}
+
+Plot decision boundaries.
+\vspace{6cm}
+\end{tcolorbox}
+
+\newpage
+% ============================================================
+% Assessment Rubrics
+% ============================================================
+\begin{center}
+{\Large\bfseries Assessment Rubrics}
+
+\end{center}
+
+\textbf{Method:} Lab reports and instructor observation during lab sessions
+
+\textbf{Outcome Assessed:}
+
+\begin{enumerate}
+\item Ability to conduct experiments, as well as to analyze and interpret data (P).
+\item Ability to use the techniques, skills, and modern engineering tools necessary for engineering practice (P).
+\end{enumerate}
+
+% ============================================================
+% TABLE 5: Assessment Rubric Table
+% ============================================================
+{\scriptsize % <--- Sets font size smaller than normal text
+\renewcommand{\arraystretch}{1.5}
+\noindent
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.14\textwidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|c|}
+\hline
+\textbf{Performance} & 
+\textbf{Exceeds expectation (4-5)} & 
+\textbf{Meets expectation (3-2)} & 
+\textbf{Does not meet expectation (1)} & 
+\textbf{Marks} \\
+\hline
+
+% Row 1
+1. Realization of Experiment [a, b] & 
+Selects relevant equipment to the experiment, develops setup diagrams of equipment connections or wiring. & 
+Needs guidance to select relevant equipment and to develop equipment connection or wiring diagrams. & 
+Incapable of selecting relevant equipment to conduct the experiment. & 
+\\ \hline
+
+% Row 2
+2. Conducting Experiment [a, b] & 
+Does proper calibration of equipment, carefully examines equipment moving parts, and ensures smooth operation. & 
+Calibrates equipment, examines equipment moving parts, and operates the equipment with minor error. & 
+Unable to calibrate appropriate equipment, and equipment operation is substantially wrong. & 
+\\ \hline
+
+% Row 3
+3. Laboratory Safety Rules [a] & 
+Respectfully and carefully observes safety rules and procedures. & 
+Observes safety rules and procedures with minor deviation. & 
+Disregards safety rules and procedures. & 
+\\ \hline
+
+% Row 4
+6. Data Collection [a] & 
+Plans data collection to achieve experimental objectives, and conducts an orderly and complete data collection. & 
+Plans data collection to achieve experimental objectives, and collects complete data with minor error. & 
+Does not know how to plan data collection; data collected is incomplete and contain errors. & 
+\\ \hline
+
+% Row 5
+7. Data Analysis [a] & 
+Accurately conducts simple computations and statistical analysis; correlates results to known theoretical values; accounts for measurement errors. & 
+Conducts simple computations with minor error; reasonably correlates results to known theoretical values; attempts to account for errors. & 
+Unable to conduct simple statistical analysis; no attempt to correlate or explain errors. & 
+\\ \hline
+
+% Row 6
+8. Computer Use [a] & 
+Uses computer to collect and analyze data effectively. & 
+Uses computer to collect and analyze data with minor error. & 
+Does not know how to use computer to collect and analyze data. & 
+\\ \hline
+
+% Total Row
+\multicolumn{4}{|r|}{\textbf{Total}} & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+}
+
+\textbf{Faculty:}
+
+\textbf{Name:} \rule{5cm}{0.4pt}
+
+\textbf{Signature:} \rule{5cm}{0.4pt}
+
+\textbf{Date:} \rule{5cm}{0.4pt}
+
+\end{document}

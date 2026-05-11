@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lab 12 Flask ML Deployment</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 520px;
+            margin: 60px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1f4e79;
+            margin-bottom: 10px;
+        }
+
+        p {
+            text-align: center;
+            color: #555;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px;
+            margin-top: 6px;
+            border: 1px solid #bbb;
+            border-radius: 8px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 12px;
+            background: #1f4e79;
+            color: white;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #163a5c;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 15px;
+            background: #e9f7ef;
+            border-left: 5px solid #27ae60;
+            color: #145a32;
+            font-weight: bold;
+            border-radius: 6px;
+        }
+
+        .error {
+            margin-top: 25px;
+            padding: 15px;
+            background: #fdecea;
+            border-left: 5px solid #e74c3c;
+            color: #922b21;
+            font-weight: bold;
+            border-radius: 6px;
+        }
+
+        .note {
+            margin-top: 18px;
+            font-size: 13px;
+            color: #666;
+            text-align: left;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>ML Prediction App</h1>
+        <p>Lab 12: Flask Model Deployment</p>
+
+        <form action="/predict" method="POST">
+            <label for="age">Age</label>
+            <input type="number" step="any" name="age" id="age" placeholder="Example: 30" required>
+
+            <label for="income">Income</label>
+            <input type="number" step="any" name="income" id="income" placeholder="Example: 50000" required>
+
+            <label for="hour">Hour</label>
+            <input type="number" step="any" name="hour" id="hour" placeholder="Example: 8" required>
+
+            <label for="leak_feature">Leak Feature</label>
+            <input type="number" step="any" name="leak_feature" id="leak_feature" placeholder="Example: 0.5" required>
+
+            <button type="submit">Predict</button>
+        </form>
+
+        {% if prediction is not none %}
+            <div class="result">
+                Prediction Result: {{ prediction }}
+            </div>
+        {% endif %}
+
+        {% if error %}
+            <div class="error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <div class="note">
+            <strong>Feature order:</strong> age, income, hour, leak_feature.
+            <br>
+            The trained model is loaded from <code>model.joblib</code>.
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,374 @@
+\documentclass[12pt,a4paper]{article}
+
+% =========================================
+% PREAMBLE: PACKAGES & DEFINITIONS
+% =========================================
+\usepackage[left=1in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{makecell}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14.5pt}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+
+% --- Color ---
+\definecolor{headerblue}{RGB}{213,220,228}
+
+% --- Tabularx column types ---
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% --- Formatting ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% --- Header/Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{SE: Machine Learning Lab}
+\lhead{Lab 2}
+\rfoot{\thepage}
+
+\begin{document}
+
+% ============================================================
+% TABLE 1: Department Header
+% ============================================================
+\noindent
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|}
+\hline
+\rowcolor{headerblue} \textbf{\large Department of Computer and Software Engineering} \\
+\hline
+\textbf{\large SE: Machine Learning} \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+% ============================================================
+% TABLE 2: Instructor Info
+% ============================================================
+\noindent
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|L|L|}
+\hline
+\textbf{Course Instructor:} Dr. Ahmed Raza & \textbf{Date:} 19-February-2026 \\
+\hline
+\textbf{Day:} Thursday & \textbf{Semester:} 6th \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+% ============================================================
+% TITLE
+% ============================================================
+\begin{center}
+{\Large\bfseries Lab 2: The Geometry of Overfitting - Polynomial Regression \& Ridge}
+\end{center}
+
+\vspace{6pt}
+
+% ============================================================
+% TABLE 3: Lab Metadata
+% ============================================================
+\noindent
+\renewcommand{\arraystretch}{1.8}
+\begin{tabularx}{\textwidth}{|Y|c|c|c|c|}
+\hline
+\textbf{Lab Title} & \textbf{CLO} & \textbf{BT} & \textbf{PLO} & \textbf{Weightage} \\
+\hline
+\makecell{{\small The Geometry of Overfitting:} \\ {\small Polynomial Regression \& Ridge}} & & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{6pt}
+
+% ============================================================
+% TABLE 4: Student Info (FIXED: 5 columns + 5 cells)
+% ============================================================
+\noindent
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|Y|Y|Y|Y|}
+\hline
+\textbf{Name} & \textbf{Roll Number} & \textbf{Report /10} & \textbf{Viva /5} & \textbf{Total /15} \\
+\hline
+\textbf{Muhammad Hamza} & BSSE23001 & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+\begin{flushright}
+Checked on: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+\vspace{6pt}
+
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+\end{flushright}
+
+\newpage
+
+% ============================================================
+% LAB CONTENT
+% ============================================================
+
+\section{Learning Outcomes}
+After completing this lab, the student will be able to:
+\begin{itemize}
+    \item Construct high-degree polynomial feature matrices.
+    \item Implement the Normal Equation using matrix inversion.
+    \item Observe numerical instability and coefficient explosion.
+    \item Implement Ridge Regression from scratch.
+    \item Analyze how regularization stabilizes learning.
+\end{itemize}
+
+\section{Equipment Required}
+\begin{itemize}
+    \item PC with Python 3.x installed (Anaconda recommended).
+    \item IDE (Jupyter Notebook, Spyder, VS Code, or PyCharm).
+    \item NumPy and Matplotlib libraries.
+\end{itemize}
+
+\section{Theory and Background}
+High-capacity models can perfectly fit small datasets but often generalize poorly. 
+Polynomial regression of high degree increases model flexibility but may lead to overfitting 
+and numerical instability due to ill-conditioned matrices.
+
+Ridge Regression introduces L2 regularization to control model complexity:
+\begin{equation}
+w = (X^T X + \lambda I)^{-1} X^T y
+\end{equation}
+This shifts eigenvalues of $X^T X$, stabilizes inversion, and reduces coefficient magnitude.
+
+\section{Part A --- The Overfitting Demo}
+Dataset: $y = \sin(2\pi x) + \epsilon$ (10 data points, fixed random seed).
+
+\subsection*{Task A1: Polynomial Feature Matrix (2 Marks)}
+\begin{tcolorbox}[title=Implementation Box]
+\textbf{Code}
+\begin{verbatim}
+def build_polynomial_features(x, degree):
+    num_samples = x.shape[0]
+    X_poly = np.ones((num_samples, 1))
+    for deg in range(1, degree+1):
+        X_poly = np.hstack((X_poly, x**deg))
+    return X_poly
+\end{verbatim}
+
+\textbf{Output}
+\begin{verbatim}
+Feature Matrix Shape: (10, 21)
+- N = 10
+- D+1 = 21 (bias + 20 polynomial terms)
+\end{verbatim}
+
+\textbf{Analysis}
+\begin{itemize}
+    \item A $(10 \times 21)$ feature matrix was generated successfully.
+    \item Bias term plus polynomial powers up to degree 20 were included.
+    \item This creates a high-capacity model prone to overfitting and instability.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection*{Task A2: Normal Equation Regression (3 Marks)}
+\begin{tcolorbox}[title=Implementation Box]
+\textbf{Code}
+\begin{lstlisting}
+def normal_equation(X, y):
+    return np.linalg.inv(X.T @ X) @ (X.T @ y)
+\end{lstlisting}
+
+\textbf{Output}
+\begin{verbatim}
+Weights computed successfully
+- Weight vector shape: (21, 1)
+\end{verbatim}
+
+\textbf{Plot}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\linewidth]{01.png}
+    \caption{20-Degree Polynomial Regression Fit using Normal Equation}
+    \label{fig:poly20_fit}
+\end{figure}
+\end{tcolorbox}
+
+\subsection*{Task A3: Coefficient Explosion \& Stability (2 Marks)}
+\begin{tcolorbox}[title=Analysis Box]
+\textbf{Output (sample)}
+\begin{verbatim}
+Condition Number of (X^T X): 1.8079e+18
+Weight Vector L2 Norm: 12649.5221
+\end{verbatim}
+
+\textbf{Explanation}
+\begin{itemize}
+    \item The condition number is extremely large, meaning $X^TX$ is nearly singular.
+    \item High-degree polynomial features become highly correlated, making inversion unstable.
+    \item Coefficients grow very large to fit noise, producing overfitting and oscillations.
+\end{itemize}
+\end{tcolorbox}
+
+\section{Part B --- Ridge Regression}
+
+\subsection*{Task B1: Ridge Closed-Form Implementation (3 Marks)}
+\begin{tcolorbox}[title=Implementation Box]
+\textbf{Code}
+\begin{lstlisting}
+def ridge_regression(X, y, lambda_):
+    num_features = X.shape[1]
+    I = np.eye(num_features)
+    I[0, 0] = 0.0  # do NOT regularize bias term
+    return np.linalg.inv(X.T @ X + lambda_ * I) @ (X.T @ y)
+\end{lstlisting}
+
+\textbf{Analysis}
+\begin{itemize}
+    \item Bias is excluded from regularization by setting $I[0,0]=0$.
+    \item Adding $\lambda I$ improves numerical stability during inversion.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection*{Task B2: Regularization Study (3 Marks)}
+Test $\lambda \in \{0, 10^{-4}, 10^{-2}, 10^{-1}, 1\}$.
+\begin{tcolorbox}[title=Results Box]
+\textbf{Output (example table)}
+\begin{verbatim}
+Lambda  | Condition No.  | Coeff Norm  | Status
+------------------------------------------------
+0       | 1.8079e+18     | 12649.52    | Overfitting
+1e-04   | 2.8073e+05     | 22.176      | Stabilized
+1e-02   | 2.8083e+03     | 5.697       | Stabilized
+1e-01   | 2.8173e+02     | 1.7918      | Stabilized
+1       | 2.9073e+01     | 0.9644      | Stabilized
+\end{verbatim}
+
+\textbf{Plot}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\linewidth]{02.png}
+    \caption{Effect of Regularization Parameter on Model Fit}
+    \label{fig:ridge_effect}
+\end{figure}
+\end{tcolorbox}
+
+\subsection*{Task B3: Stability Analysis (2 Marks)}
+\begin{tcolorbox}[title=Analysis Box]
+\textbf{Key points}
+\begin{itemize}
+    \item Ridge adds $\lambda I$ to $X^TX$, shifting eigenvalues away from zero.
+    \item Increasing the minimum eigenvalue reduces the condition number significantly.
+    \item Geometrically, Ridge constrains weights using an L2 ball, preventing coefficient explosion.
+\end{itemize}
+\end{tcolorbox}
+
+\section{Reflection (3 Marks)}
+\begin{tcolorbox}[title=Reflection Box]
+\textbf{1. Why does a 20-degree polynomial overfit 10 points?}\\
+A 20-degree polynomial has 21 parameters but only 10 data points, so it can fit noise and produce oscillatory curves between points.
+
+\textbf{2. What happens when $\lambda \rightarrow 0$?}\\
+Ridge becomes OLS/Normal Equation, so instability and overfitting reappear.
+
+\textbf{3. What happens when $\lambda$ becomes large?}\\
+Weights shrink toward zero (except bias), the model becomes too simple, and underfitting increases.
+
+\textbf{4. Does Ridge increase bias or reduce variance?}\\
+Ridge increases bias slightly but reduces variance significantly by stabilizing coefficients.
+\end{tcolorbox}
+
+\section{Conclusion (1 Mark)}
+\begin{tcolorbox}[title=Conclusion Box]
+This lab showed how high-degree polynomial regression can overfit small datasets and become numerically unstable due to ill-conditioned matrices. Ridge regression stabilizes learning by shrinking coefficients and improving matrix conditioning, resulting in smoother and more generalizable models.
+\end{tcolorbox}
+
+\newpage
+
+% ============================================================
+% Assessment Rubrics
+% ============================================================
+\begin{center}
+{\Large\bfseries Assessment Rubrics}
+\end{center}
+
+\textbf{Method:} Lab reports and instructor observation during lab sessions
+
+\textbf{Outcome Assessed:}
+\begin{enumerate}
+\item Ability to conduct experiments, as well as to analyze and interpret data (P).
+\item Ability to use the techniques, skills, and modern engineering tools necessary for engineering practice (P).
+\end{enumerate}
+
+{\scriptsize
+\renewcommand{\arraystretch}{1.5}
+\noindent
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.14\textwidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|c|}
+\hline
+\textbf{Performance} &
+\textbf{Exceeds expectation (4-5)} &
+\textbf{Meets expectation (3-2)} &
+\textbf{Does not meet expectation (1)} &
+\textbf{Marks} \\
+\hline
+1. Realization of Experiment [a, b] &
+Selects relevant equipment to the experiment, develops setup diagrams of equipment connections or wiring. &
+Needs guidance to select relevant equipment and to develop equipment connection or wiring diagrams. &
+Incapable of selecting relevant equipment to conduct the experiment. &
+\\ \hline
+2. Conducting Experiment [a, b] &
+Does proper calibration of equipment, carefully examines equipment moving parts, and ensures smooth operation. &
+Calibrates equipment, examines equipment moving parts, and operates the equipment with minor error. &
+Unable to calibrate appropriate equipment, and equipment operation is substantially wrong. &
+\\ \hline
+3. Laboratory Safety Rules [a] &
+Respectfully and carefully observes safety rules and procedures. &
+Observes safety rules and procedures with minor deviation. &
+Disregards safety rules and procedures. &
+\\ \hline
+6. Data Collection [a] &
+Plans data collection to achieve experimental objectives, and conducts an orderly and complete data collection. &
+Plans data collection to achieve experimental objectives, and collects complete data with minor error. &
+Does not know how to plan data collection; data collected is incomplete and contain errors. &
+\\ \hline
+7. Data Analysis [a] &
+Accurately conducts simple computations and statistical analysis; correlates results to known theoretical values; accounts for measurement errors. &
+Conducts simple computations with minor error; reasonably correlates results to known theoretical values; attempts to account for errors. &
+Unable to conduct simple statistical analysis; no attempt to correlate or explain errors. &
+\\ \hline
+8. Computer Use [a] &
+Uses computer to collect and analyze data effectively. &
+Uses computer to collect and analyze data with minor error. &
+Does not know how to use computer to collect and analyze data. &
+\\ \hline
+\multicolumn{4}{|r|}{\textbf{Total}} & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+}
+
+\textbf{Faculty:}
+
+\textbf{Name:} \rule{5cm}{0.4pt}
+
+\textbf{Signature:} \rule{5cm}{0.4pt}
+
+\textbf{Date:} \rule{5cm}{0.4pt}
+
+\end{document}

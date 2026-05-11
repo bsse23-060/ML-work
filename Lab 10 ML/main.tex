@@ -1,0 +1,449 @@
+\documentclass[12pt,a4paper]{article}
+
+% ============================================================
+% PACKAGES
+% ============================================================
+\usepackage[left=1in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{makecell}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{tcolorbox}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+\definecolor{headerblue}{RGB}{213,220,228}
+
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{SE: Machine Learning Lab}
+\lhead{Lab 10}
+\rfoot{\thepage}
+
+\begin{document}
+
+% ============================================================
+% HEADER
+% ============================================================
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|}
+\hline
+\rowcolor{headerblue} \textbf{\large Department of Computer and Software Engineering} \\
+\hline
+\textbf{\large SE: Machine Learning} \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+% ============================================================
+% COURSE INFO
+% ============================================================
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|L|L|}
+\hline
+\textbf{Course Instructor:} & \textbf{Date:} \\
+\hline
+\textbf{Day:} & \textbf{Semester:} \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+% ============================================================
+% TITLE
+% ============================================================
+\begin{center}
+{\Large\bfseries Lab 10: Model Optimization and Feature Engineering}
+\end{center}
+
+\vspace{6pt}
+
+% ============================================================
+% META TABLE
+% ============================================================
+\renewcommand{\arraystretch}{1.8}
+\begin{tabularx}{\textwidth}{|Y|c|c|c|c|}
+\hline
+\textbf{Lab Title} & \textbf{CLO} & \textbf{BT} & \textbf{PLO} & \textbf{Weightage} \\
+\hline
+\makecell{{\small Model Optimization \& Feature Engineering} \\ {\small CV, Optuna, Encoding \& Leakage}} & & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{6pt}
+
+% ============================================================
+% STUDENT TABLE
+% ============================================================
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|Y|Y|Y|Y|Y|}
+\hline
+\textbf{Name} & \textbf{Roll Number} & \textbf{Report /10} & \textbf{Viva /5} & \textbf{Total /15} \\
+\hline
+Your Name & Your Roll Number & & & \\
+\hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
+
+\vspace{12pt}
+
+\begin{flushright}
+Checked on: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+\vspace{6pt}
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+\end{flushright}
+
+\newpage
+
+% ============================================================
+% OBJECTIVES
+% ============================================================
+
+\section*{Objectives}
+
+\begin{itemize}
+\item Apply Grid Search, Random Search, and Bayesian Optimization
+\item Understand and use Cross-Validation properly
+\item Implement Target Encoding and avoid leakage
+\item Identify and fix Data Leakage
+\item Engineer Cyclical Features
+\end{itemize}
+
+% ============================================================
+% PROBLEM STATEMENT
+% ============================================================
+
+\section*{Problem Statement}
+
+In this lab, a binary classification dataset was used that contains numerical, categorical, and temporal features. The main objective was to improve model performance by applying model optimization and feature engineering techniques while ensuring that no data leakage occurs.
+
+\textbf{Dataset File:} \texttt{lab10\_data.csv}
+
+The dataset contains:
+\begin{itemize}
+\item Numerical features: \texttt{age}, \texttt{income}
+\item Categorical feature: \texttt{city}
+\item Temporal feature: \texttt{hour}
+\item Target variable: \texttt{target}
+\item Hidden leakage feature: \texttt{leak\_feature}
+\end{itemize}
+
+\vspace{6pt}
+\section*{Dataset: Customer Transaction Response Prediction}
+
+This dataset simulates a real-world customer behavior prediction problem. Each row represents a customer interaction or transaction event, and the goal is to predict a binary outcome such as conversion, response, or fraud flag.
+
+\subsection*{Feature Description}
+
+\textbf{Numerical Features}
+
+The feature \texttt{age} represents customer age, while \texttt{income} represents annual income with realistic variation. These features can influence user behavior and classification outcomes.
+
+\textbf{Categorical Feature}
+
+The feature \texttt{city} represents a categorical group such as a region or market segment. It is useful for demonstrating categorical encoding and leakage issues.
+
+\textbf{Temporal Feature}
+
+The feature \texttt{hour} ranges from 0 to 23 and represents the time of the transaction or event. Since time is cyclical, this feature is important for demonstrating sine and cosine based feature engineering.
+
+\textbf{Target Variable}
+
+The feature \texttt{target} is a binary variable with values 0 and 1. It is influenced by the other features, which allows the classification model to learn meaningful patterns.
+
+% ============================================================
+% METHODOLOGY
+% ============================================================
+
+\section*{Methodology}
+
+The following steps were performed in the lab:
+
+\begin{itemize}
+\item Loaded the dataset and separated input features and target labels
+\item Trained a Decision Tree classifier as the base model
+\item Applied Grid Search, Random Search, and Optuna for hyperparameter optimization
+\item Evaluated the model using 5-fold cross-validation
+\item Implemented naive target encoding and K-Fold target encoding
+\item Identified the hidden leakage feature and removed it from the fair pipeline
+\item Transformed the \texttt{hour} feature using cyclical encoding
+\item Compared performance before and after applying feature engineering steps
+\end{itemize}
+
+% ============================================================
+% TASKS
+% ============================================================
+
+\section*{Part A: Hyperparameter Optimization}
+
+\begin{tcolorbox}
+\textbf{Task 1: Grid Search}
+
+Grid Search was performed using \texttt{GridSearchCV} with a Decision Tree classifier.
+
+The tuned hyperparameters were:
+\begin{itemize}
+\item \texttt{max\_depth = [2, 3, 4, 5, None]}
+\item \texttt{min\_samples\_split = [2, 5, 10, 20]}
+\end{itemize}
+
+The best parameters found were:
+\begin{itemize}
+\item \texttt{max\_depth = 2}
+\item \texttt{min\_samples\_split = 2}
+\end{itemize}
+
+The best 5-fold cross-validation accuracy obtained by Grid Search was:
+
+\[
+\text{Accuracy} = 0.999
+\]
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}
+\textbf{Task 2: Random Search}
+
+Random Search was performed using \texttt{RandomizedSearchCV} on a wider parameter space.
+
+The best parameters found were:
+\begin{itemize}
+\item \texttt{max\_depth = 4}
+\item \texttt{min\_samples\_split = 28}
+\end{itemize}
+
+The best 5-fold cross-validation accuracy obtained by Random Search was:
+
+\[
+\text{Accuracy} = 0.999
+\]
+
+Runtime comparison:
+\begin{itemize}
+\item Grid Search runtime \(\approx 0.59\) seconds
+\item Random Search runtime \(\approx 0.27\) seconds
+\end{itemize}
+
+Random Search produced a result equal to Grid Search while taking less time because it explored fewer combinations.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}
+\textbf{Task 3: Bayesian Optimization (Optuna)}
+
+Optuna was used for Bayesian optimization and 20 trials were executed.
+
+The best parameters found were:
+\begin{itemize}
+\item \texttt{max\_depth = 10}
+\item \texttt{min\_samples\_split = 15}
+\end{itemize}
+
+The best 5-fold cross-validation accuracy obtained by Optuna was:
+
+\[
+\text{Accuracy} = 0.999
+\]
+
+All three optimization methods achieved almost the same best performance on this dataset.
+\end{tcolorbox}
+
+% ============================================================
+
+\section*{Part B: Cross-Validation}
+
+\begin{tcolorbox}
+\textbf{Task 4: K-Fold Cross Validation}
+
+A 5-fold cross-validation procedure was used to evaluate the Decision Tree model on the cleaned dataset.
+
+The obtained results were:
+\begin{itemize}
+\item Mean Accuracy \(= 0.999\)
+\item Standard Deviation \(= 0.002\)
+\end{itemize}
+
+The low standard deviation shows that the model performed very consistently across folds.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}
+\textbf{Task 5: Comparison}
+
+A comparison was made between a single train/test split and 5-fold cross-validation.
+
+Results:
+\begin{itemize}
+\item Train/Test Split Accuracy \(= 1.000\)
+\item Cross-Validation Mean Accuracy \(= 0.999\)
+\item Cross-Validation Standard Deviation \(= 0.002\)
+\end{itemize}
+
+\textbf{Discussion:}
+
+A single train/test split can give an optimistic or pessimistic estimate depending on the selected split. Cross-validation is more reliable because the model is trained and tested on multiple partitions of the data, which provides a more stable and trustworthy performance estimate.
+\end{tcolorbox}
+
+% ============================================================
+
+\section*{Part C: Target Encoding}
+
+\begin{tcolorbox}
+\textbf{Task 6: Naive Target Encoding}
+
+Naive target encoding was applied to the \texttt{city} column by replacing each category with the mean target value of that category.
+
+The approximate category means were:
+\begin{itemize}
+\item City A \(= 0.536\)
+\item City B \(= 0.473\)
+\item City C \(= 0.545\)
+\end{itemize}
+
+Observed model performance with naive target encoding:
+
+\[
+\text{Accuracy} = 0.999
+\]
+
+This method is leakage-prone because the encoding is computed using the entire dataset, including validation rows.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}
+\textbf{Task 7: K-Fold Target Encoding}
+
+K-Fold target encoding was implemented so that each validation fold received encoded values calculated only from the corresponding training folds.
+
+Observed model performance with K-Fold target encoding:
+
+\[
+\text{Accuracy} = 0.999
+\]
+
+\textbf{Comparison:}
+
+In this dataset, naive target encoding and K-Fold target encoding produced very similar accuracy. However, K-Fold target encoding is the correct approach because it prevents target leakage.
+\end{tcolorbox}
+
+% ============================================================
+
+\section*{Part D: Data Leakage}
+
+\begin{tcolorbox}
+\textbf{Task 8: Identify Leakage}
+
+The main leakage source in the dataset was the feature \texttt{leak\_feature}. This feature was almost identical to the target values, so it carried direct information about the label.
+
+Another leakage-prone step was naive target encoding, because category means were computed using all rows, including rows that later appeared in validation.
+
+These are problematic because they allow the model to access target information that would not be available in a real-world prediction setting.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}
+\textbf{Task 9: Fix Leakage}
+
+The leakage was fixed by:
+\begin{itemize}
+\item Removing \texttt{leak\_feature} from the fair modeling pipeline
+\item Using K-Fold target encoding instead of naive full-data target encoding
+\end{itemize}
+
+Performance comparison:
+\begin{itemize}
+\item Accuracy with \texttt{leak\_feature} included \(= 1.000\)
+\item Accuracy after removing \texttt{leak\_feature} \(= 0.999\)
+\end{itemize}
+
+Although the numerical difference was small, the feature was still invalid because it leaked target information directly. Therefore, the model without leakage is the correct and fair model.
+\end{tcolorbox}
+
+% ============================================================
+
+\section*{Part E: Cyclical Features}
+
+\begin{tcolorbox}
+\textbf{Task 10: Cyclical Encoding}
+
+The \texttt{hour} feature was transformed using sine and cosine functions:
+
+\[
+\sin\left(\frac{2\pi x}{24}\right), \quad
+\cos\left(\frac{2\pi x}{24}\right)
+\]
+
+This encoding is useful because hour-based data is cyclical. For example, hour 23 and hour 0 are close in time, but raw numerical representation does not capture this relationship properly.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}
+\textbf{Task 11: Comparison}
+
+Model performance was compared before and after cyclical encoding.
+
+Results:
+\begin{itemize}
+\item Before cyclical encoding \(= 0.999\)
+\item After cyclical encoding \(= 0.867\)
+\end{itemize}
+
+\textbf{Discussion:}
+
+In this experiment, cyclical encoding did not improve the Decision Tree model. This happened because tree-based models can often split effectively on the raw \texttt{hour} feature directly. Even though sine and cosine are conceptually better representations for cyclical variables, they are often more beneficial for linear models and distance-based models than for shallow decision trees.
+\end{tcolorbox}
+
+% ============================================================
+
+\section*{Discussion Questions}
+
+\begin{itemize}
+\item \textbf{Why does cross-validation give more reliable estimates than a single split?}
+
+Cross-validation gives more reliable estimates because it evaluates the model on multiple train and validation splits rather than only one split. This reduces the effect of random chance and provides a more stable estimate of generalization performance.
+
+\item \textbf{How does target encoding cause leakage?}
+
+Target encoding causes leakage when the mean target values are calculated using the full dataset, including the validation rows. In that case, information from the target leaks into the feature representation and artificially improves model performance.
+
+\item \textbf{Why are cyclical features better represented using sine/cosine?}
+
+Cyclical features such as hours repeat in a circular way. Using sine and cosine preserves the natural circular relationship between values. For example, 23 and 0 are represented as nearby points, which is more meaningful than treating them as numerically far apart.
+
+\item \textbf{Which optimization method performed best and why?}
+
+All three optimization methods performed almost equally well on this dataset, with accuracy close to 0.999. Grid Search was exhaustive within the chosen grid, Random Search was faster, and Optuna intelligently explored the space. Since the dataset was already highly learnable, the final performance difference between the methods was negligible.
+\end{itemize}
+
+% ============================================================
+
+\section*{Conclusion}
+
+In this lab, model optimization and feature engineering techniques were applied to a binary classification problem. Grid Search, Random Search, and Optuna were used to tune a Decision Tree classifier, and all produced near-perfect performance on the cleaned dataset. Cross-validation showed that the model was stable and reliable.
+
+The lab also demonstrated important practical concepts such as data leakage, leakage-safe target encoding, and cyclical feature engineering. The hidden \texttt{leak\_feature} was identified as a major leakage source and removed from the fair pipeline. Overall, this lab showed that strong model performance is only meaningful when the evaluation process is leakage-free and methodologically correct.
+
+\end{document}
