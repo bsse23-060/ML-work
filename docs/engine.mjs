@@ -1,3 +1,5 @@
 export function distance(a,b,metric){const d=a.map((v,i)=>v-b[i]);if(metric==='euclidean')return Math.hypot(...d);if(metric==='manhattan')return d.reduce((s,v)=>s+Math.abs(v),0);if(metric==='cosine'){const den=Math.hypot(...a)*Math.hypot(...b);return den===0?1:1-Math.max(-1,Math.min(1,a.reduce((s,v,i)=>s+v*b[i],0)/den))}throw Error('Unsupported metric')}
 export function assign(points,centres,metric){return points.map(p=>centres.reduce((best,c,i)=>distance(p,c,metric)<distance(p,centres[best],metric)?i:best,0))}
 export function iterate(points,centres,metric){const labels=assign(points,centres,metric);const next=centres.map((c,i)=>{let set=points.filter((_,j)=>labels[j]===i);return set.length?c.map((_,k)=>set.reduce((sum,p)=>sum+p[k],0)/set.length):c.slice()});return{labels,centres:next,shift:Math.hypot(...next.flatMap((p,i)=>p.map((v,k)=>v-centres[i][k])))}}
+
+export function assignmentDetails(points,centres,metric){return assign(points,centres,metric).map((cluster,i)=>({point:i+1,coordinates:points[i].slice(),cluster,distance:distance(points[i],centres[cluster],metric)}))}

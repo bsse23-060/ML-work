@@ -16,3 +16,5 @@ python -m pytest lab6_test_kmeans.py
 For Lab 12, install its requirements in a fresh environment, then run `python app.py` inside that directory and open http://127.0.0.1:5000. Only load trusted locally trained model artifacts; joblib deserialization is executable. Lab 12's leak_feature is an educational leakage example, not a suitable production predictor. The browser demo does not use that model.
 
 The coursework is not a production ML service. Its results, deployment and dependencies should be evaluated independently for each lab.
+
+The interactive demo provides a non-colour cluster marker distinction and a point-by-point accessible assignment table with total assigned distance. The diagnostic is a sum of raw selected-metric distances, not an objective the mean-update educational variant guarantees to minimize.
