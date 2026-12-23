@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify, render_template
+import os
 import joblib
 import numpy as np
 import pandas as pd
@@ -11,7 +12,7 @@ from pathlib import Path
 
 app = Flask(__name__)
 
-MODEL_FILE = "model.joblib"
+MODEL_FILE = Path(__file__).resolve().parent / "model.joblib"
 FEATURE_NAMES = ["age", "income", "hour", "leak_feature"]
 
 
@@ -59,6 +60,8 @@ def prepare_features(age, income, hour, leak_feature):
     Returns:
         pd.DataFrame: One-row dataframe with correct feature names.
     """
+    if any(isinstance(v, bool) for v in (age, income, hour, leak_feature)):
+        raise ValueError('Boolean features are invalid.')
     features = np.array([
         float(age),
         float(income),
@@ -66,6 +69,8 @@ def prepare_features(age, income, hour, leak_feature):
         float(leak_feature)
     ]).reshape(1, -1)
 
+    if not np.isfinite(features).all():
+        raise ValueError('Features must be finite.')
     input_data = pd.DataFrame(features, columns=FEATURE_NAMES)
     return input_data
 
@@ -112,19 +117,19 @@ def predict():
         # Case 1: JSON API request
         # ----------------------------------------------------
         if request.is_json:
-            data = request.get_json()
+            data = request.get_json(silent=True)
 
-            if "features" not in data:
+            if not isinstance(data, dict) or "features" not in data:
                 return jsonify({"error": "Missing 'features' key."}), 422
 
             features = data["features"]
 
-            if len(features) != 4:
+            if not isinstance(features, list) or len(features) != 4:
                 return jsonify({
                     "error": "Exactly 4 features are required: age, income, hour, leak_feature."
                 }), 422
 
-            input_data = pd.DataFrame([features], columns=FEATURE_NAMES)
+            input_data = prepare_features(*features)
             prediction = model.predict(input_data)
 
             return jsonify({"prediction": int(prediction[0])})
@@ -153,7 +158,7 @@ def predict():
             error=None
         )
 
-    except ValueError:
+    except (ValueError, TypeError, OverflowError):
         error_message = "Invalid input. Please enter numeric values only."
 
         if request.is_json:
@@ -162,7 +167,8 @@ def predict():
         return render_template("index.html", prediction=None, error=error_message)
 
     except Exception as e:
-        error_message = f"Prediction error: {e}"
+        app.logger.exception("Prediction failed")
+        error_message = "Prediction failed."
 
         if request.is_json:
             return jsonify({"error": error_message}), 500
@@ -175,4 +181,4 @@ def predict():
 # ============================================================
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=5000, debug=False)

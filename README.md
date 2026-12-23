@@ -1,0 +1,18 @@
+# Machine Learning Coursework
+
+[Launch the interactive clustering demo](https://bsse23-060.github.io/ML-work/)
+
+A collection of academic Python exercises from individual machine learning labs. The web demo shows Lab 6's cluster assignment and mean-based centroid update with synthetic 2D points and selectable distance metrics. It keeps an empty centroid unchanged for a deterministic illustration; the Python assignment reinitializes it from the data. It does not expose original datasets or model files.
+
+## Local use
+Use Python 3.11 or 3.12, create a fresh virtual environment, and install the requirements for the lab you are running. Historical virtual environments are present in the repository; do not activate or redistribute them. For Lab 6:
+
+```sh
+pip install numpy matplotlib scikit-learn pytest
+cd "Lab 6 ML"
+python -m pytest lab6_test_kmeans.py
+```
+
+For Lab 12, install its requirements in a fresh environment, then run `python app.py` inside that directory and open http://127.0.0.1:5000. Only load trusted locally trained model artifacts; joblib deserialization is executable. Lab 12's leak_feature is an educational leakage example, not a suitable production predictor. The browser demo does not use that model.
+
+The coursework is not a production ML service. Its results, deployment and dependencies should be evaluated independently for each lab.

@@ -72,6 +72,14 @@ class MyKMeans:
     """
 
     def __init__(self, k=3, metric="euclidean", max_iter=100, tol=1e-4, random_state=42):
+        if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or k < 1:
+            raise ValueError("k must be a positive integer.")
+        if not isinstance(metric, str) or metric.lower() not in {"euclidean", "manhattan", "cosine"}:
+            raise ValueError("Unsupported metric.")
+        if isinstance(max_iter, bool) or not isinstance(max_iter, (int, np.integer)) or max_iter < 1:
+            raise ValueError("max_iter must be a positive integer.")
+        if not np.isfinite(tol) or tol < 0:
+            raise ValueError("tol must be finite and nonnegative.")
         self.k = k
         self.metric = metric.lower()
         self.max_iter = max_iter
@@ -163,6 +171,8 @@ class MyKMeans:
         Fit K-Means to data.
         """
         X = np.asarray(X, dtype=float)
+        if X.ndim != 2 or X.shape[1] == 0 or X.shape[0] < self.k or not np.isfinite(X).all():
+            raise ValueError("X must contain at least k finite rows with one or more features.")
         centroids = self.initialize_centroids(X)
 
         for _ in range(self.max_iter):
@@ -189,6 +199,8 @@ class MyKMeans:
             raise ValueError("Model must be fitted before calling predict().")
 
         X = np.asarray(X, dtype=float)
+        if X.ndim != 2 or X.shape[1] != self.centroids.shape[1] or not np.isfinite(X).all():
+            raise ValueError("X must have the fitted feature count and finite values.")
         return self.assign_clusters(X, self.centroids)
 
     # --------------------------------------------------------

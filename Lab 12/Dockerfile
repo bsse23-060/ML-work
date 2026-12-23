@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
+ENV HOST=0.0.0.0
 EXPOSE 5000
 
 CMD ["python", "app.py"]
