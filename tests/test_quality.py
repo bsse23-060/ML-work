@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import subprocess
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -30,6 +32,30 @@ class LabQuality(unittest.TestCase):
         self.assertEqual(len(model.predict(data)), 4)
         with self.assertRaises(ValueError):
             model.predict([[1, 2, 3]])
+
+    def test_browser_real_iris_distance_parity(self):
+        # Public Fisher/Anderson Iris dataset, via scikit-learn's bundled copy.
+        # Petal length/width for the first 100 observations; no labels or rows committed.
+        from sklearn.datasets import load_iris
+        points = load_iris().data[:100, 2:4]
+        model_cls = load('kmeans_real', ROOT/'Lab 6 ML/lab6_starter.py').MyKMeans
+        code = """
+import { parsePoints, initialCentres, assignmentDetails } from './docs/engine.mjs';
+import { readFileSync } from 'node:fs';
+const pts = parsePoints(readFileSync(0,'utf8'));
+const centres = initialCentres(pts);
+console.log(JSON.stringify({centres, result:Object.fromEntries(['euclidean','manhattan','cosine'].map(m=>[m,assignmentDetails(pts,centres,m)]))}));
+"""
+        raw = '\n'.join(','.join(str(x) for x in p) for p in points)
+        js = json.loads(subprocess.check_output(['node','--input-type=module','-e',code], input=raw, text=True,cwd=ROOT))
+        centres=np.array(js['centres'])
+        for metric, rows in js['result'].items():
+            model=model_cls(k=2, metric=metric)
+            self.assertEqual(len(rows), 100)
+            for point,row in zip(points,rows):
+                distances=[model._distance(point,c) for c in centres]
+                self.assertAlmostEqual(row['distance'], min(distances), places=10)
+                self.assertAlmostEqual(row['distance'], distances[row['cluster']], places=10)
 
     def test_flask_contract(self):
         with patch('joblib.load', return_value=Model()):

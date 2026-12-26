@@ -18,3 +18,5 @@ For Lab 12, install its requirements in a fresh environment, then run `python ap
 The coursework is not a production ML service. Its results, deployment and dependencies should be evaluated independently for each lab.
 
 The interactive demo provides a non-colour cluster marker distinction and a point-by-point accessible assignment table with total assigned distance. The diagnostic is a sum of raw selected-metric distances, not an objective the mean-update educational variant guarantees to minimize.
+
+The browser experiment now accepts 2–100 custom x,y coordinate pairs (optional x,y header), including negative coordinates and decimals. Initial centres select the first point and its farthest point, and the scatter plot uses equal axis scaling. Invalid input is rejected without replacing the last valid experiment. No input leaves the browser. Run `node --test tests/demo.test.mjs` for parser, distance, centroid and plot regression checks.
