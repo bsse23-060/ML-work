@@ -17,3 +17,29 @@ test('clustering and equal-scale plot support negative and large-coordinate inpu
  assert.ok(pts.flatMap(xy).every(v=>v>=35-1e-6&&v<=285+1e-6));
  assert.ok(plotTransform([[1,1],[1,1]])([1,1]).every(Number.isFinite));
 });
+
+test('cosine zero vectors, opposite directions, exact ties and empty clusters are deterministic',()=>{
+ const points=[[0,0],[1,0],[-1,0],[2,0]], centres=[[1,0],[-1,0]];
+ const details=assignmentDetails(points,centres,'cosine');
+ assert.deepEqual(details.map(r=>[r.cluster,r.distance]),[[0,1],[0,0],[1,0],[0,0]]);
+ const empty=iterate([[1,0],[2,0]],[[1,0],[2,0]],'cosine');
+ assert.deepEqual(empty.labels,[0,0]);
+ assert.deepEqual(empty.centres,[[1.5,0],[2,0]]);
+ assert.deepEqual(assignmentDetails([[0,0]],[[-1,0],[1,0]],'euclidean').map(r=>r.cluster),[0]);
+});
+
+test('euclidean mean-update does not increase squared assignment error on signed custom inputs',()=>{
+ // Independent squared-error oracle, rather than the displayed raw-distance diagnostic.
+ const sse=(points,cs)=>points.reduce((sum,[x,y])=>sum+Math.min(...cs.map(([a,b])=>(x-a)**2+(y-b)**2)),0);
+ let seed=147;
+ const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%201-100;};
+ for(let sample=0;sample<25;sample++){
+  const points=parsePoints(Array.from({length:20},()=>next()+','+next()).join('\n'));
+  let centres=initialCentres(points);
+  for(let step=0;step<10;step++){
+   const before=sse(points,centres);
+   centres=iterate(points,centres,'euclidean').centres;
+   assert.ok(sse(points,centres)<=before+1e-8,'sample '+sample+', iteration '+step);
+  }
+ }
+});
