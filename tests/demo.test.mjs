@@ -43,3 +43,36 @@ test('euclidean mean-update does not increase squared assignment error on signed
   }
  }
 });
+
+test('active experiment export follows bounded run, reset and invalid-input preservation',async()=>{
+ const fs=await import('node:fs');
+ const mod=await import('../docs/engine.mjs');
+ const source=fs.readFileSync(new URL('../docs/app.mjs',import.meta.url),'utf8').replace(/^import .*?;\n/,'');
+ const elements=new Map(),blobs=[],downloads=[];
+ class Element{
+  constructor(){this.children=[];this.textContent='';this.value='';}
+  append(...nodes){this.children.push(...nodes);for(const node of nodes)if(node.id)elements.set(node.id,node)}
+  replaceChildren(...nodes){this.children=nodes}
+  setAttribute(){}
+  click(){if(this.download)downloads.push(this);else this.onclick?.()}
+ }
+ const get=id=>{if(!elements.has(id))elements.set(id,new Element);return elements.get(id)};
+ get('metric').value='euclidean';get('source').textContent='Synthetic dataset 1';get('step').parentElement=new Element;
+ const document={getElementById:get,createElement:()=>new Element,createElementNS:()=>new Element};
+ const mockURL={createObjectURL(blob){blobs.push(blob);return String(blobs.length-1)},revokeObjectURL(){}};
+ const boot=(engine)=>new Function('document','URL','setTimeout',...Object.keys(engine),source)(document,mockURL,()=>{},...Object.values(engine));
+ boot(mod);
+ get('customPoints').value='x,y\n-1,0\n1,0\n8,10\n9,10';get('applyPoints').click();
+ get('runStable').click();assert.match(get('status').textContent,/centres unchanged/);
+ const exported=async()=>{get('exportActive').click();return JSON.parse(await blobs[Number(downloads.at(-1).href)].text())};
+ const result=await exported();assert.equal(result.assignments.length,4);assert.ok(result.iteration<=100);
+ assert.deepEqual(result.centres.map(x=>x.coordinates),[[0,0],[8.5,10]]);
+ assert.equal(result.totalAssignedDistance,3);
+ get('customPoints').value='x,y\n1,2';get('applyPoints').click();
+ assert.deepEqual(await exported(),result);
+ get('reset').click();assert.equal((await exported()).iteration,0);
+ // Force continuing movement to verify the UI stops even if a solver does not stabilize.
+ elements.clear();get('metric').value='cosine';get('step').parentElement=new Element;
+ let calls=0;boot({...mod,iterate:(points,centres)=>{calls++;return {centres,shift:1}}});
+ get('runStable').click();assert.equal(calls,100);assert.match(get('status').textContent,/100-step limit/);
+});
