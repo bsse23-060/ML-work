@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {assignmentDetails,iterate,parsePoints,initialCentres,plotTransform} from '../docs/engine.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {assignmentDetails,distance,iterate,parsePoints,initialCentres,plotTransform} from '../docs/engine.mjs';
 test('point assignments expose metric-specific distances and keep source coordinates untouched',()=>{const pts=[[1,1],[2,2],[9,9]],centres=[[0,0],[10,10]];for(const metric of ['euclidean','manhattan','cosine']){const rows=assignmentDetails(pts,centres,metric);assert.equal(rows.length,3);assert.ok(rows.every(r=>Number.isFinite(r.distance)&&r.distance>=0));assert.notEqual(rows[0].coordinates,pts[0]);}assert.deepEqual(assignmentDetails(pts,centres,'manhattan').map(r=>[r.cluster,r.distance]),[[0,2],[0,4],[1,2]]);const next=iterate(pts,centres,'euclidean').centres;assert.deepEqual(next,[[1.5,1.5],[9,9]]);assert.deepEqual(pts,[[1,1],[2,2],[9,9]]);});
 
 test('custom CSV accepts signed values and rejects malformed, duplicate-only and oversized input',()=>{
@@ -75,4 +75,29 @@ test('active experiment export follows bounded run, reset and invalid-input pres
  elements.clear();get('metric').value='cosine';get('step').parentElement=new Element;
  let calls=0;boot({...mod,iterate:(points,centres)=>{calls++;return {centres,shift:1}}});
  get('runStable').click();assert.equal(calls,100);assert.match(get('status').textContent,/100-step limit/);
+});
+
+
+test('cosine distance stays scale-invariant even for subnormal inputs',()=>{
+ const tiny=Number.MIN_VALUE;
+ const data=parsePoints('1e-200,0\n-1e-200,0');
+ assert.equal(distance(data[0],data[0],'cosine'),0);
+ assert.equal(distance(data[0],data[1],'cosine'),2);
+ assert.equal(distance([tiny,0],[0,tiny],'cosine'),1);
+ assert.ok(Math.abs(distance([tiny,tiny],[tiny,0],'cosine')- (1-Math.SQRT1_2))<1e-15);
+ assert.deepEqual(assignmentDetails(data,initialCentres(data),'cosine').map(r=>r.cluster),[0,1]);
+ assert.equal(distance([0,0],[tiny,0],'cosine'),1);
+});
+
+test('plot expands arbitrarily small distinct spatial ranges without overflow',()=>{
+ for(const data of [
+  [[1e-200,0],[-1e-200,0]],
+  [[0,0],[Number.MIN_VALUE,0]],
+  [[1,1],[1+Number.EPSILON,1]]
+ ]){
+  const coords=data.map(plotTransform(data));
+  assert.deepEqual(coords.map(p=>p[1]),[160,160]);
+  assert.deepEqual(coords.map(p=>p[0]).sort((a,b)=>a-b),[35,285]);
+ }
+ assert.deepEqual(plotTransform([[0,0],[0,0]])([0,0]),[160,160]);
 });
